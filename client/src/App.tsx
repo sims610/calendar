@@ -29,6 +29,7 @@ import { RepeatChoiceSheet } from "./components/RepeatChoiceSheet";
 import { SettingsPage } from "./components/SettingsPage";
 import { SuggestFeaturePage } from "./components/SuggestFeaturePage";
 import { SharedEventSheet } from "./components/SharedEventSheet";
+import { TodoPage } from "./components/TodoPage";
 import {
   addDays,
   addMonths,
@@ -384,6 +385,15 @@ export function App() {
           onChanged={refreshConnections}
           onSetShown={setPersonShown}
         />
+        {bottomNav}
+      </div>
+    );
+  }
+
+  if (page === "todos") {
+    return (
+      <div className="app">
+        <TodoPage userId={account?.user.id} />
         {bottomNav}
       </div>
     );

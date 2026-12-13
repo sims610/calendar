@@ -439,15 +439,7 @@ button {
   gap: 2px;
   padding: 8px 0;
   font-size: 14px;
-  color: var(--faint);
-}
-
-.bottom-nav-tab:not(:disabled) {
   color: var(--secondary-text);
-}
-
-.bottom-nav-tab:disabled {
-  cursor: default;
 }
 
 .bottom-nav-tab.active {
@@ -715,6 +707,83 @@ button {
   font-size: 13px;
   color: var(--muted);
   text-align: center;
+}
+
+/* ---------- To-dos ---------- */
+
+.todo-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.todo-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS from zooming in on focus */
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+
+.todo-add {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+
+.todo-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.todo-row:last-child {
+  border-bottom: none;
+}
+
+.todo-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 4px;
+}
+
+.todo-label input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--theme);
+}
+
+.todo-text {
+  overflow-wrap: anywhere;
+}
+
+.todo-row.done .todo-text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.todo-delete {
+  display: flex;
+  padding: 10px;
+  color: var(--muted);
 }
 
 /* ---------- Event form (bottom sheet) ---------- */

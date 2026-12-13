@@ -1,20 +1,20 @@
 import type { ReactNode } from "react";
-import { CalendarIcon, GearIcon, HomeIcon, MapPinIcon, PersonIcon } from "./Icons";
+import { CalendarIcon, GearIcon, HomeIcon, PersonIcon, TodoIcon } from "./Icons";
 
-export type Page = "home" | "calendar" | "people" | "settings";
+export type Page = "home" | "calendar" | "people" | "todos" | "settings";
 
 interface Tab {
   label: string;
   icon: ReactNode;
-  /** The page the tab opens. Tabs without one aren't built yet and are shown greyed out. */
-  page?: Page;
+  /** The page the tab opens. */
+  page: Page;
 }
 
 const TABS: Tab[] = [
   { label: "Home", icon: <HomeIcon />, page: "home" },
   { label: "Calendar", icon: <CalendarIcon />, page: "calendar" },
   { label: "Connections", icon: <PersonIcon />, page: "people" },
-  { label: "Map", icon: <MapPinIcon /> },
+  { label: "To-do", icon: <TodoIcon />, page: "todos" },
   { label: "Settings", icon: <GearIcon />, page: "settings" },
 ];
 
@@ -32,10 +32,8 @@ export function BottomNav({ currentPage, onSelectPage, pendingCount }: BottomNav
         <button
           key={label}
           className={page === currentPage ? "bottom-nav-tab active" : "bottom-nav-tab"}
-          disabled={!page}
-          title={page ? undefined : "Coming soon"}
           aria-current={page === currentPage ? "page" : undefined}
-          onClick={() => page && onSelectPage(page)}
+          onClick={() => onSelectPage(page)}
         >
           <span className="bottom-nav-icon">
             {icon}

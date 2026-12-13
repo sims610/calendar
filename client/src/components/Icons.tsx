@@ -95,11 +95,18 @@ export function PersonIcon({ size }: IconProps) {
   );
 }
 
-export function MapPinIcon({ size }: IconProps) {
+export function TodoIcon({ size }: IconProps) {
   return (
     <Svg size={size}>
-      <path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z" />
-      <circle cx="12" cy="10" r="2.5" />
+      <path d="M3 6l2 2 3-3M3 17l2 2 3-3M12 6h9M12 17h9" />
+    </Svg>
+  );
+}
+
+export function CloseIcon({ size }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M6 6l12 12M18 6L6 18" />
     </Svg>
   );
 }
