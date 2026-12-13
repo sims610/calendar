@@ -4,10 +4,6 @@
 import type { EventInput } from "./types";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const FULL_MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
 const WEEKDAY_NAMES =["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function toDateKey(date: Date): string {
@@ -80,7 +76,7 @@ export function monthGridDays(dateKey: string): string[] {
 /** "2026-11-18" → "November 2026" */
 export function formatMonthYear(dateKey: string): string {
   const date = fromDateKey(dateKey);
-  return `${FULL_MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 /** Whole days from `fromKey` to `toKey`. Rounding absorbs the hour a daylight saving change adds or removes. */
