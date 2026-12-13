@@ -393,7 +393,7 @@ export function App() {
   if (page === "todos") {
     return (
       <div className="app">
-        <TodoPage userId={account?.user.id} />
+        <TodoPage account={account} onGoToSignIn={() => setPage("home")} />
         {bottomNav}
       </div>
     );

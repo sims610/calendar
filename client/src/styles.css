@@ -711,10 +711,123 @@ button {
 
 /* ---------- To-dos ---------- */
 
+/* The walkthrough covers only the page, leaving the bottom menu clear. */
+.todo-page {
+  position: relative;
+}
+
+.sheet-backdrop.walkthrough {
+  position: absolute;
+}
+
+.walkthrough .sheet {
+  max-height: 100%;
+  overflow-y: auto;
+  padding-bottom: 20px;
+}
+
+/* Keeps Next in reach when a step is too tall for the screen. */
+.walkthrough .form-buttons {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+}
+
+.walkthrough .sheet > * {
+  flex-shrink: 0;
+}
+
+.todo-example {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.todo-example .todo-label {
+  min-height: 34px;
+}
+
+.todo-help {
+  margin-left: auto;
+  padding: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.todo-switch {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--strip-background);
+}
+
+.todo-switch button {
+  flex: 1;
+  padding: 8px;
+  border-radius: 8px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.todo-switch button[aria-pressed="true"] {
+  background: var(--theme);
+  color: #fff;
+}
+
+.todo-section {
+  margin-bottom: 28px;
+}
+
+.todo-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.todo-section-header h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.todo-edit {
+  padding: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--theme-text);
+}
+
+.todo-reset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.todo-new-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 8px 0;
+  font-weight: 500;
+  color: var(--theme-text);
+}
+
 .todo-form {
   display: flex;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-top: 8px;
 }
 
 .todo-form input {
@@ -791,6 +904,7 @@ button {
 .sheet-backdrop {
   position: fixed;
   inset: 0;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
   justify-content: center;
