@@ -16,14 +16,17 @@ so it can be installed to the home screen from the browser and works offline.
   installed app, in browsers that support push (Android, and iOS 16.4+), while signed in.
 
 ## How data is stored
-Events are saved on the device in the browser's IndexedDB database, so the app works offline.
+Events are saved on the device in the browser's IndexedDB database, and to-do lists in its
+localStorage, so the app works offline.
 Signing in (on the Home tab) is optional:
-- Signed out, events stay on that device only. Clearing the browser's site data deletes them.
-- Signed in, events are also saved to the account on the server (`server/`, MySQL) and sync
+- Signed out, events and to-dos stay on that device only. Clearing the browser's site data deletes them.
+- Signed in, events and to-dos are also saved to the account on the server (`server/`, MySQL) and sync
   between devices in the background: on opening the app, after each change, and when the
-  connection comes back. When the same event changes on two devices, the later change wins.
-- Signing in on a device that has events from before offers to add them to the account. Signing
-  out uploads any unsaved changes, then removes that account's events from the device.
+  connection comes back. When the same event or to-do changes on two devices, the later change
+  wins. A list deleted on one device is kept if another had added to-dos the first never saw.
+- Signing in on a device that has events or to-do lists from before offers to add them to the
+  account. Signing out uploads any unsaved event changes, then removes that account's events from
+  the device. To-dos stay on the device, shown again only to that account.
 - On the People tab, two accounts can connect by email. Once a request is accepted, each sees all
   of the other's events on the day view, read-only. These are fetched when the app syncs and kept
   in memory only, so they aren't available offline and no reminders are sent for them.

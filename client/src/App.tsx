@@ -12,6 +12,7 @@ import {
 import * as api from "./api";
 import * as storage from "./storage";
 import { sync } from "./sync";
+import { claimAnonymousTodoLists, countAnonymousTodoLists } from "./todoSync";
 import { AdminPage } from "./components/AdminPage";
 import { AdminSuggestionsPage } from "./components/AdminSuggestionsPage";
 import { BottomNav, type Page } from "./components/BottomNav";
@@ -109,8 +110,8 @@ export function App() {
   const [settingsView, setSettingsView] = useState<
     "settings" | "admin" | "adminSuggestions" | "profile" | "suggest"
   >("settings");
-  /** Events made while signed out, offered to the account that just signed in. 0 hides the offer. */
-  const [anonymousCount, setAnonymousCount] = useState(0);
+  /** What was made while signed out, offered to the account that just signed in. Zeros hide it. */
+  const [anonymous, setAnonymous] = useState({ events: 0, todoLists: 0 });
   const [connections, setConnections] = useState<api.Connection[]>([]);
   /** Other people's events. Kept in memory only, so they stay out of syncing and off the device. */
   const [sharedEvents, setSharedEvents] = useState<api.SharedEvent[]>([]);
@@ -199,6 +200,13 @@ export function App() {
     }
   }, [refreshConnections]);
 
+  // Opening the To-do tab also looks for changes made on other devices.
+  useEffect(() => {
+    if (page === "todos") {
+      syncInBackground();
+    }
+  }, [page, syncInBackground]);
+
   // Sync on start, when the connection comes back, and when the app is brought back to the
   // front, which is when changes from other devices are most likely waiting.
   useEffect(() => {
@@ -223,12 +231,16 @@ export function App() {
     registerPush();
     setPage("calendar");
     syncInBackground();
-    setAnonymousCount(await storage.countAnonymousEvents());
+    setAnonymous({
+      events: await storage.countAnonymousEvents(),
+      todoLists: countAnonymousTodoLists(),
+    });
   };
 
-  const addAnonymousEvents = async () => {
-    setAnonymousCount(0);
+  const addAnonymous = async () => {
+    setAnonymous({ events: 0, todoLists: 0 });
     if (account) {
+      claimAnonymousTodoLists(account.user.id);
       await storage.claimAnonymousEvents(account.user.id);
       await loadEvents();
       syncInBackground();
@@ -346,11 +358,12 @@ export function App() {
     loadEvents();
   };
 
-  const migratePrompt = anonymousCount > 0 && (
+  const migratePrompt = (anonymous.events > 0 || anonymous.todoLists > 0) && (
     <MigratePrompt
-      count={anonymousCount}
-      onAdd={addAnonymousEvents}
-      onNotNow={() => setAnonymousCount(0)}
+      eventCount={anonymous.events}
+      todoListCount={anonymous.todoLists}
+      onAdd={addAnonymous}
+      onNotNow={() => setAnonymous({ events: 0, todoLists: 0 })}
     />
   );
 
@@ -394,7 +407,7 @@ export function App() {
     return (
       <div className="app">
         {/* Keyed so one user's lists are never carried over and saved as another's. */}
-        <TodoPage key={account?.user.id ?? ""} userId={account?.user.id} />
+        <TodoPage key={account?.user.id ?? ""} userId={account?.user.id} onChanged={syncInBackground} />
         {bottomNav}
       </div>
     );

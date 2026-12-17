@@ -7,12 +7,12 @@ import {
   listName,
   loadTodoLists,
   saveFocusedList,
-  saveTodoLists,
   UNTITLED_ID,
   type ResetRule,
   type Todo,
   type TodoList,
 } from "../todos";
+import { onTodosSynced, saveTodoLists } from "../todoSync";
 import { MenuIcon, PlusIcon } from "./Icons";
 import { TodoListSection } from "./TodoListSection";
 import { TodoListSheet } from "./TodoListSheet";
@@ -21,6 +21,8 @@ import { TodoMenu } from "./TodoMenu";
 interface TodoPageProps {
   /** The signed-in user's id, or undefined when signed out. Each has their own lists. */
   userId?: string;
+  /** Called after a change that should reach the account. */
+  onChanged: () => void;
 }
 
 /** Shown when there are no lists, so a to-do can be added without making one first. */
@@ -30,7 +32,7 @@ const STARTER_LIST: TodoList = { id: UNTITLED_ID, title: "", reset: "never", tod
  * The To-do tab: every list, or one the user chose to focus on. Lists can be named, and can uncheck
  * themselves every day, week or month.
  */
-export function TodoPage({ userId }: TodoPageProps) {
+export function TodoPage({ userId, onChanged }: TodoPageProps) {
   const [lists, setLists] = useState(() => applyResets(loadTodoLists(userId), todayKey()));
   const [focus, setFocus] = useState(() => getFocusedList(userId));
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,30 +42,40 @@ export function TodoPage({ userId }: TodoPageProps) {
   const focused = lists.find((list) => list.id === focus);
   const shown = focused ? [focused] : lists.length > 0 ? lists : [STARTER_LIST];
 
-  useEffect(() => {
-    saveTodoLists(userId, lists);
-  }, [userId, lists]);
-
   const changeFocus = (listId: string | null) => {
     saveFocusedList(userId, listId);
     setFocus(listId);
   };
 
-  /** Applies any reset that's due first, so a change made just after midnight isn't wiped by it. */
-  const update = useCallback((change: (current: TodoList[]) => TodoList[]) => {
-    setLists((current) => change(applyResets(current, todayKey())));
-  }, []);
+  /** The saved lists, which syncing or another tab may have changed, with any due resets. */
+  const reload = useCallback(() => setLists(applyResets(loadTodoLists(userId), todayKey())), [userId]);
+
+  /**
+   * Changes the saved lists. Any reset that's due is applied first, so a change made just after
+   * midnight isn't wiped by it.
+   */
+  const update = (change: (current: TodoList[]) => TodoList[]) => {
+    const updated = change(applyResets(loadTodoLists(userId), todayKey()));
+    const toUpload = saveTodoLists(userId, updated);
+    setLists(updated);
+    if (toUpload) {
+      onChanged();
+    }
+  };
+
+  useEffect(() => onTodosSynced(reload), [reload]);
 
   // Resets while the page is left open overnight, or brought back to the front the next day.
   useEffect(() => {
-    const reset = () => update((current) => current);
-    const timer = window.setInterval(reset, 30_000);
-    document.addEventListener("visibilitychange", reset);
+    const timer = window.setInterval(reload, 30_000);
+    document.addEventListener("visibilitychange", reload);
+    window.addEventListener("storage", reload);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", reset);
+      document.removeEventListener("visibilitychange", reload);
+      window.removeEventListener("storage", reload);
     };
-  }, [update]);
+  }, [reload]);
 
   /** The starter list is only saved once something is added to it. */
   const changeTodos = (listId: string, change: (todos: Todo[]) => Todo[]) =>

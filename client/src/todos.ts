@@ -1,5 +1,5 @@
-// The user's to-do lists, saved in localStorage so they work offline.
-// They stay on this device: to-dos don't sync to the account.
+// The user's to-do lists, saved in localStorage so they work offline. This is the working copy:
+// todoSync.ts keeps it the same as the signed-in account in the background.
 
 import { startOfMonth, startOfWeek } from "./dateUtils";
 
@@ -78,17 +78,19 @@ const simpleKey = (userId?: string) => `todos:${userId ?? ""}`;
 /** The ids of the simple to-dos already copied into the lists. */
 const importedKey = (userId?: string) => `todosImported:${userId ?? ""}`;
 
-function readArray<T>(key: string): T[] {
+export function readJson<T>(key: string): T | null {
   try {
     const saved = localStorage.getItem(key);
-    return saved ? (JSON.parse(saved) as T[]) : [];
+    return saved ? (JSON.parse(saved) as T) : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
+const readArray = <T>(key: string): T[] => readJson<T[]>(key) ?? [];
+
 /** False if it couldn't be saved. */
-function write(key: string, value: string): boolean {
+export function write(key: string, value: string): boolean {
   try {
     localStorage.setItem(key, value);
     return true;
@@ -98,7 +100,8 @@ function write(key: string, value: string): boolean {
   }
 }
 
-export const saveTodoLists = (userId: string | undefined, lists: TodoList[]) =>
+/** Saves the lists as they are. For changes the user makes, use saveTodoLists in todoSync.ts. */
+export const writeTodoLists = (userId: string | undefined, lists: TodoList[]) =>
   write(listsKey(userId), JSON.stringify(lists));
 
 /**
@@ -125,7 +128,7 @@ export function loadTodoLists(userId?: string): TodoList[] {
   }
 
   // Only marked as copied once the copy is safely saved.
-  if (saveTodoLists(userId, merged)) {
+  if (writeTodoLists(userId, merged)) {
     write(importedKey(userId), JSON.stringify([...imported, ...fresh.map((todo) => todo.id)]));
   }
   return merged;

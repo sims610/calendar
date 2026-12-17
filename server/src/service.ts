@@ -6,6 +6,7 @@ import { connectionRouter } from './routes/connectionRouter.ts';
 import { eventRouter } from './routes/eventRouter.ts';
 import { pushRouter } from './routes/pushRouter.ts';
 import { suggestionRouter } from './routes/suggestionRouter.ts';
+import { todoRouter } from './routes/todoRouter.ts';
 import { userRouter } from './routes/userRouter.ts';
 
 interface HttpError extends Error {
@@ -25,7 +26,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   }
   next();
 });
-// A sync can carry a few hundred events, more than the 100kb default.
+// A sync can carry a few hundred events or to-dos, more than the 100kb default.
 app.use(express.json({ limit: '1mb' }));
 app.use(setAuthUser);
 
@@ -38,6 +39,7 @@ apiRouter.use('/admin', adminRouter);
 apiRouter.use('/user', userRouter);
 apiRouter.use('/connection', connectionRouter);
 apiRouter.use('/suggestion', suggestionRouter);
+apiRouter.use('/todo', todoRouter);
 
 apiRouter.use('/docs', (req: Request, res: Response) => {
   res.json({
@@ -49,6 +51,7 @@ apiRouter.use('/docs', (req: Request, res: Response) => {
       ...userRouter.docs,
       ...connectionRouter.docs,
       ...suggestionRouter.docs,
+      ...todoRouter.docs,
     ],
   });
 });

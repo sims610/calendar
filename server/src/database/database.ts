@@ -149,6 +149,38 @@ const tableStatements = [
     FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
     INDEX (createdAt)
   )`,
+  // To-do lists and their to-dos are saved separately, so changes to different to-dos made on
+  // different devices are all kept. Ids come from the devices. changedAt and updatedAt work as
+  // they do for events. "reset" is a reserved word in MySQL, so the column is resetRule.
+  `CREATE TABLE IF NOT EXISTS todoLists (
+    userId CHAR(36) NOT NULL,
+    id VARCHAR(36) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    resetRule ENUM('never', 'daily', 'weekly', 'monthly') NOT NULL,
+    position BIGINT NOT NULL,
+    updatedAt BIGINT NOT NULL,
+    deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    changedAt TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (userId, id),
+    FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX (userId, changedAt)
+  )`,
+  // period is the first day of the day, week or month a checkmark was made in.
+  `CREATE TABLE IF NOT EXISTS todos (
+    userId CHAR(36) NOT NULL,
+    id VARCHAR(36) NOT NULL,
+    listId VARCHAR(36) NOT NULL,
+    text VARCHAR(1000) NOT NULL,
+    done BOOLEAN NOT NULL,
+    period DATE NULL,
+    position BIGINT NOT NULL,
+    updatedAt BIGINT NOT NULL,
+    deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    changedAt TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (userId, id),
+    FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX (userId, changedAt)
+  )`,
 ];
 
 /** The longest feature suggestion the database holds. */
@@ -661,6 +693,139 @@ export async function syncEvents(userId: string, events: SyncedEvent[], since: s
   // The newest change returned is where the next sync picks up.
   const cursor = rows.length > 0 ? rows[rows.length - 1].changedAt : since;
   return { events: changed, cursor };
+}
+
+export type ResetRule = 'never' | 'daily' | 'weekly' | 'monthly';
+export const resetRules: ResetRule[] = ['never', 'daily', 'weekly', 'monthly'];
+
+/** What every synced to-do record carries. */
+interface SyncedRecord {
+  id: string;
+  /** Where it sorts among its neighbors. */
+  position: number;
+  updatedAt: number;
+  deleted: boolean;
+}
+
+export interface SyncedTodoList extends SyncedRecord {
+  title: string;
+  reset: ResetRule;
+}
+
+export interface SyncedTodo extends SyncedRecord {
+  listId: string;
+  text: string;
+  done: boolean;
+  period: string | null;
+}
+
+export interface TodoSyncResult {
+  lists: SyncedTodoList[];
+  todos: SyncedTodo[];
+  cursor: string | null;
+}
+
+/**
+ * The column assignments for an incoming record: the newer copy wins. A delete only marks the row,
+ * so what was saved in it is kept. updatedAt is assigned last because MySQL applies these left to
+ * right.
+ */
+function newerWins(table: string, contentColumns: string[]): string {
+  const newer = `incoming.updatedAt > ${table}.updatedAt`;
+  return [
+    ...contentColumns.map(
+      (column) => `${column} = IF(${newer} AND NOT incoming.deleted, incoming.${column}, ${table}.${column})`,
+    ),
+    `deleted = IF(${newer}, incoming.deleted, ${table}.deleted)`,
+    `updatedAt = GREATEST(incoming.updatedAt, ${table}.updatedAt)`,
+  ].join(', ');
+}
+
+/**
+ * Saves the device's changed lists and to-dos, then returns everything of the user's that changed
+ * since `since` (a cursor from an earlier sync), or all of it when `since` is null.
+ */
+export async function syncTodos(
+  userId: string,
+  lists: SyncedTodoList[],
+  todos: SyncedTodo[],
+  since: string | null,
+): Promise<TodoSyncResult> {
+  const connection = await db().getConnection();
+  try {
+    await connection.beginTransaction();
+    for (const list of lists) {
+      await connection.execute(
+        `INSERT INTO todoLists (userId, id, title, resetRule, position, updatedAt, deleted)
+         VALUES (?, ?, ?, ?, ?, ?, ?) AS incoming
+         ON DUPLICATE KEY UPDATE ${newerWins('todoLists', ['title', 'resetRule', 'position'])}`,
+        [userId, list.id, list.title, list.reset, list.position, list.updatedAt, list.deleted],
+      );
+    }
+    for (const todo of todos) {
+      await connection.execute(
+        `INSERT INTO todos (userId, id, listId, text, done, period, position, updatedAt, deleted)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) AS incoming
+         ON DUPLICATE KEY UPDATE ${newerWins('todos', ['listId', 'text', 'done', 'period', 'position'])}`,
+        [
+          userId,
+          todo.id,
+          todo.listId,
+          todo.text,
+          todo.done,
+          todo.period,
+          todo.position,
+          todo.updatedAt,
+          todo.deleted,
+        ],
+      );
+    }
+    await connection.commit();
+
+    // One transaction for both reads, so they see the same moment and share a cursor.
+    await connection.beginTransaction();
+    // >= so nothing saved in the same millisecond as the cursor is missed; repeats do no harm.
+    const changedSince = 'WHERE userId = ? AND (? IS NULL OR changedAt >= ?) ORDER BY changedAt';
+    const [listRows] = await connection.execute<RowDataPacket[]>(`SELECT * FROM todoLists ${changedSince}`, [
+      userId,
+      since,
+      since,
+    ]);
+    const [todoRows] = await connection.execute<RowDataPacket[]>(`SELECT * FROM todos ${changedSince}`, [
+      userId,
+      since,
+      since,
+    ]);
+    await connection.commit();
+
+    const record = (row: RowDataPacket): SyncedRecord => ({
+      id: row.id,
+      position: Number(row.position),
+      updatedAt: Number(row.updatedAt),
+      deleted: Boolean(row.deleted),
+    });
+    // "YYYY-MM-DD HH:mm:ss.sss" strings sort like times.
+    const cursor = [...listRows, ...todoRows].reduce<string | null>(
+      (latest, row) => (latest === null || row.changedAt > latest ? row.changedAt : latest),
+      since,
+    );
+    return {
+      lists: listRows.map((row) => ({ ...record(row), title: row.title, reset: row.resetRule })),
+      todos: todoRows.map((row) => ({
+        ...record(row),
+        listId: row.listId,
+        text: row.text,
+        done: Boolean(row.done),
+        period: row.period,
+      })),
+      cursor,
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 export type ConnectionStatus = 'pending' | 'accepted';

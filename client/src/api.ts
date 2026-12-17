@@ -2,6 +2,7 @@
 // everywhere else (`npm run dev`, `npm run build` + `npm run preview`) uses a local server.
 
 import type { Account, User } from "./account";
+import type { ResetRule } from "./todos";
 import type { CalendarEvent } from "./types";
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -76,6 +77,42 @@ export async function updateProfile(token: string, changes: ProfileChanges): Pro
 
 export function syncEvents(token: string, events: SyncedEvent[], since: string | null): Promise<SyncResult> {
   return request("POST", "/api/event/sync", { events, since }, token);
+}
+
+/** What every to-do list and to-do carries between devices. */
+interface SyncedTodoRecord {
+  id: string;
+  position: number;
+  updatedAt: number;
+  deleted: boolean;
+}
+
+export interface SyncedTodoList extends SyncedTodoRecord {
+  title: string;
+  reset: ResetRule;
+}
+
+export interface SyncedTodo extends SyncedTodoRecord {
+  listId: string;
+  text: string;
+  done: boolean;
+  /** The day, week or month the checkmark was made in, for lists that reset. */
+  period: string | null;
+}
+
+export interface TodoSyncResult {
+  lists: SyncedTodoList[];
+  todos: SyncedTodo[];
+  cursor: string | null;
+}
+
+export function syncTodos(
+  token: string,
+  lists: SyncedTodoList[],
+  todos: SyncedTodo[],
+  since: string | null,
+): Promise<TodoSyncResult> {
+  return request("POST", "/api/todo/sync", { lists, todos, since }, token);
 }
 
 /** The key the browser needs to subscribe to the server's push messages. */
