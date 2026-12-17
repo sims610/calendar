@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import type { ResetRule, Todo, TodoList } from "../todos";
+import { listName, type ResetRule, type Todo, type TodoList } from "../todos";
 import { CloseIcon, PlusIcon, RepeatIcon } from "./Icons";
 
 const RESET_TEXT: Record<Exclude<ResetRule, "never">, string> = {
@@ -11,11 +11,11 @@ const RESET_TEXT: Record<Exclude<ResetRule, "never">, string> = {
 interface TodoListSectionProps {
   list: TodoList;
   onChangeTodos: (change: (todos: Todo[]) => Todo[]) => void;
-  /** Opens the list's title and reset settings. */
-  onEdit: () => void;
+  /** Opens the list's title and reset settings. Left out when there's no saved list to edit. */
+  onEdit?: () => void;
 }
 
-/** One list on the To-do page: its title, its to-dos and a box to add another. */
+/** One list on the To-do page: its title if it has one, its to-dos and a box to add another. */
 export function TodoListSection({ list, onChangeTodos, onEdit }: TodoListSectionProps) {
   const [text, setText] = useState("");
 
@@ -34,10 +34,12 @@ export function TodoListSection({ list, onChangeTodos, onEdit }: TodoListSection
   return (
     <section className="todo-section">
       <div className="todo-section-header">
-        <h2 className="account-title">{list.title}</h2>
-        <button type="button" className="todo-edit" onClick={onEdit} aria-label={`Edit ${list.title}`}>
-          Edit
-        </button>
+        {list.title && <h2 className="account-title">{list.title}</h2>}
+        {onEdit && (
+          <button type="button" className="todo-edit" onClick={onEdit} aria-label={`Edit ${listName(list)}`}>
+            Edit
+          </button>
+        )}
       </div>
 
       {list.reset !== "never" && (
@@ -75,10 +77,10 @@ export function TodoListSection({ list, onChangeTodos, onEdit }: TodoListSection
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Add a to-do"
-          aria-label={`New to-do in ${list.title}`}
+          aria-label={`New to-do in ${listName(list)}`}
           maxLength={200}
         />
-        <button type="submit" className="button-primary todo-add" aria-label={`Add to ${list.title}`}>
+        <button type="submit" className="button-primary todo-add" aria-label={`Add to ${listName(list)}`}>
           <PlusIcon />
         </button>
       </form>

@@ -103,6 +103,14 @@ export function TodoIcon({ size }: IconProps) {
   );
 }
 
+export function MenuIcon({ size }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </Svg>
+  );
+}
+
 export function CloseIcon({ size }: IconProps) {
   return (
     <Svg size={size}>

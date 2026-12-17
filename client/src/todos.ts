@@ -61,41 +61,86 @@ export function applyResets(lists: TodoList[], today: string): TodoList[] {
   return changed ? updated : lists;
 }
 
+/** The list for to-dos added without naming one. */
+export const UNTITLED_ID = "untitled";
+
+export const listName = (list: TodoList) => list.title || "To-do";
+
 /** One set of lists per user, plus one for when signed out, so people sharing a device keep their own. */
 const listsKey = (userId?: string) => `todoLists:${userId ?? ""}`;
-export function getTodoLists(userId?: string): TodoList[] {
+
+/**
+ * Where the old simple version kept its one checklist. It's only ever read, so nothing saved
+ * there is lost.
+ */
+const simpleKey = (userId?: string) => `todos:${userId ?? ""}`;
+
+/** The ids of the simple to-dos already copied into the lists. */
+const importedKey = (userId?: string) => `todosImported:${userId ?? ""}`;
+
+function readArray<T>(key: string): T[] {
   try {
-    const saved = localStorage.getItem(listsKey(userId));
-    return saved ? (JSON.parse(saved) as TodoList[]) : [];
+    const saved = localStorage.getItem(key);
+    return saved ? (JSON.parse(saved) as T[]) : [];
   } catch {
     return [];
   }
 }
 
-export function saveTodoLists(userId: string | undefined, lists: TodoList[]) {
+/** False if it couldn't be saved. */
+function write(key: string, value: string): boolean {
   try {
-    localStorage.setItem(listsKey(userId), JSON.stringify(lists));
+    localStorage.setItem(key, value);
+    return true;
   } catch {
     // Kept for now; the app just won't remember it next time.
+    return false;
   }
 }
 
-/** Where the simple version keeps its one list, per user like `listsKey`. */
-const todosKey = (userId?: string) => `todos:${userId ?? ""}`;
+export const saveTodoLists = (userId: string | undefined, lists: TodoList[]) =>
+  write(listsKey(userId), JSON.stringify(lists));
 
-export function getTodos(userId?: string): Todo[] {
+/**
+ * The user's lists. To-dos from the old simple version are first copied into the untitled list.
+ * Each is copied only once, so one that's deleted afterwards doesn't come back.
+ */
+export function loadTodoLists(userId?: string): TodoList[] {
+  const lists = readArray<TodoList>(listsKey(userId));
+  const imported = new Set(readArray<string>(importedKey(userId)));
+  const fresh = readArray<Todo>(simpleKey(userId)).filter((todo) => !imported.has(todo.id));
+  if (fresh.length === 0) {
+    return lists;
+  }
+
+  const present = new Set(lists.flatMap((list) => list.todos.map((todo) => todo.id)));
+  const missing = fresh.filter((todo) => !present.has(todo.id));
+  let merged = lists;
+  if (missing.length > 0) {
+    merged = lists.some((list) => list.id === UNTITLED_ID)
+      ? lists.map((list) =>
+          list.id === UNTITLED_ID ? { ...list, todos: [...list.todos, ...missing] } : list,
+        )
+      : [...lists, { id: UNTITLED_ID, title: "", reset: "never", todos: missing }];
+  }
+
+  // Only marked as copied once the copy is safely saved.
+  if (saveTodoLists(userId, merged)) {
+    write(importedKey(userId), JSON.stringify([...imported, ...fresh.map((todo) => todo.id)]));
+  }
+  return merged;
+}
+
+/** The list the page is focused on, or null when it shows them all. */
+const focusKey = (userId?: string) => `todoFocus:${userId ?? ""}`;
+
+export function getFocusedList(userId?: string): string | null {
   try {
-    const saved = localStorage.getItem(todosKey(userId));
-    return saved ? (JSON.parse(saved) as Todo[]) : [];
+    return localStorage.getItem(focusKey(userId)) || null;
   } catch {
-    return [];
+    return null;
   }
 }
 
-export function saveTodos(userId: string | undefined, todos: Todo[]) {
-  try {
-    localStorage.setItem(todosKey(userId), JSON.stringify(todos));
-  } catch {
-    // Kept for now; the app just won't remember it next time.
-  }
-}
+export const saveFocusedList = (userId: string | undefined, listId: string | null) =>
+  write(focusKey(userId), listId ?? "");

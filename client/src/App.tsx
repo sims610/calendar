@@ -393,7 +393,8 @@ export function App() {
   if (page === "todos") {
     return (
       <div className="app">
-        <TodoPage account={account} onGoToSignIn={() => setPage("home")} />
+        {/* Keyed so one user's lists are never carried over and saved as another's. */}
+        <TodoPage key={account?.user.id ?? ""} userId={account?.user.id} />
         {bottomNav}
       </div>
     );

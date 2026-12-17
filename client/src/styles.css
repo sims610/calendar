@@ -711,75 +711,73 @@ button {
 
 /* ---------- To-dos ---------- */
 
-/* The walkthrough covers only the page, leaving the bottom menu clear. */
+/* The list menu covers only the page, leaving the bottom menu clear. */
 .todo-page {
   position: relative;
 }
 
-.sheet-backdrop.walkthrough {
+.todo-menu-button {
+  display: flex;
+  padding: 8px;
+}
+
+.todo-page .header-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sheet-backdrop.todo-menu-backdrop {
   position: absolute;
+  align-items: stretch;
+  justify-content: flex-start;
 }
 
-.walkthrough .sheet {
-  max-height: 100%;
+.todo-menu {
+  display: flex;
+  flex-direction: column;
+  width: 80%;
+  max-width: 320px;
+  padding: 12px;
   overflow-y: auto;
-  padding-bottom: 20px;
-}
-
-/* Keeps Next in reach when a step is too tall for the screen. */
-.walkthrough .form-buttons {
-  position: sticky;
-  bottom: 0;
   background: var(--surface);
 }
 
-.walkthrough .sheet > * {
+.todo-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 8px;
+}
+
+.todo-menu-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.todo-menu-item {
+  display: flex;
   flex-shrink: 0;
-}
-
-.todo-example {
-  display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--background);
-  font-size: 14px;
-  pointer-events: none;
-}
-
-.todo-example .todo-label {
-  min-height: 34px;
-}
-
-.todo-help {
-  margin-left: auto;
+  min-height: 48px;
   padding: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.todo-menu-item[aria-current="true"] {
+  font-weight: 500;
+  color: var(--theme-text);
+}
+
+.todo-menu-count {
   font-size: 14px;
-  font-weight: 500;
-}
-
-.todo-switch {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 20px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--strip-background);
-}
-
-.todo-switch button {
-  flex: 1;
-  padding: 8px;
-  border-radius: 8px;
-  font-weight: 500;
   color: var(--muted);
-}
-
-.todo-switch button[aria-pressed="true"] {
-  background: var(--theme);
-  color: #fff;
 }
 
 .todo-section {
@@ -789,12 +787,13 @@ button {
 .todo-section-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .todo-section-header h2 {
   min-width: 0;
+  margin-right: auto;
   overflow-wrap: anywhere;
 }
 

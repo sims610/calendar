@@ -9,16 +9,14 @@ interface TodoListSheetProps {
   onClose: () => void;
 }
 
-/** A bottom sheet for naming a to-do list and choosing when it resets. */
+/** A bottom sheet for optionally naming a to-do list and choosing when it resets. */
 export function TodoListSheet({ list, onSave, onDelete, onClose }: TodoListSheetProps) {
   const [title, setTitle] = useState(list?.title ?? "");
   const [reset, setReset] = useState<ResetRule>(list?.reset ?? "never");
 
   const handleSubmit = (submitEvent: FormEvent) => {
     submitEvent.preventDefault();
-    if (title.trim()) {
-      onSave(title.trim(), reset);
-    }
+    onSave(title.trim(), reset);
   };
 
   const handleDelete = () => {
@@ -38,7 +36,13 @@ export function TodoListSheet({ list, onSave, onDelete, onClose }: TodoListSheet
 
         <label>
           Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={50} required autoFocus />
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Name (optional)"
+            maxLength={50}
+            autoFocus
+          />
         </label>
 
         <label>
@@ -62,7 +66,7 @@ export function TodoListSheet({ list, onSave, onDelete, onClose }: TodoListSheet
           <button type="button" className="button-plain" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="button-primary" disabled={!title.trim()}>
+          <button type="submit" className="button-primary">
             Save
           </button>
         </div>
